@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tax Calculator - New Regime</title>
+  <style>
+    :root {
+      --main-color: #00ffff;
+      --text-color: white;
+      --background-color: black;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      font-family: 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 2s linear, color 2s linear;
+    }
+
+    .glow {
+      box-shadow: 0 0 20px var(--main-color), 0 0 40px var(--main-color), 0 0 60px var(--main-color);
+      transition: box-shadow 2s linear;
+    }
+
+    .container {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 20px;
+      padding: 30px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      transition: background 1s ease, color 1s ease;
+    }
+
+    input {
+      padding: 10px;
+      font-size: 18px;
+      width: 90%;
+      border-radius: 10px;
+      border: none;
+      text-align: center;
+      margin-top: 10px;
+      outline: none;
+      transition: background-color 2s linear, color 2s linear;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background-color: var(--main-color);
+      color: black;
+      font-weight: bold;
+      transition: background-color 2s linear;
+    }
+
+    #result, #history {
+      margin-top: 20px;
+      font-size: 18px;
+      color: white;
+    }
+
+    footer {
+      margin-top: 20px;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .toggle {
+      position: relative;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 30px;
+      background-color: var(--main-color);
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      cursor: pointer;
+      transition: background-color 1s ease;
+      z-index: 999;
+    }
+
+    .toggle img {
+      width: 20px;
+      height: 20px;
+      z-index: 2;
+    }
+
+    .circle {
+      width: 24px;
+      height: 24px;
+      background-color: white;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 3px;
+      left: 3px;
+      transition: left 0.3s ease;
+      z-index: 1;
+    }
+
+    .light .circle {
+      left: 33px;
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="toggle glow" onclick="toggleMode()">
+    <img src="https://www.svgrepo.com/show/526045/moon.svg" alt="moon" />
+    <img src="https://www.svgrepo.com/show/513404/sun.svg" alt="sun" />
+    <div class="circle"></div>
+  </div>
+
+  <div class="container glow">
+    <h2>Tax Calculator (New Regime)</h2>
+    <input type="text" id="income" placeholder="Enter Income (₹)" oninput="formatInput(this)" />
+    <button onclick="calculateTax()">Calculate</button>
+    <div id="result"></div>
+    <div id="history"></div>
+    <footer>© Rishabh Gupta 2025</footer>
+  </div>
+
+  <script>
+    let isDark = true;
+    const body = document.body;
+    const root = document.documentElement;
+    const container = document.querySelector('.container');
+    const colorList = [
+      "#00ffff", "#ff00ff", "#00ff00", "#ff9900", "#33ccff", "#ff3333",
+      "#ff66cc", "#ccff00", "#66ffcc", "#ffcc00", "#3399ff", "#9933ff",
+      "#ff0066", "#00cc99", "#cc66ff", "#ffff33", "#33ff99", "#ff6699"
+    ];
+
+    function toggleMode() {
+      isDark = !isDark;
+      body.className = isDark ? "dark" : "light";
+    }
+
+    function formatInput(input) {
+      let value = input.value.replace(/,/g, '').replace(/\D/g, '');
+      input.value = Number(value).toLocaleString('en-IN');
+    }
+
+    function calculateTax() {
+      let income = document.getElementById("income").value.replace(/,/g, "");
+      income = parseInt(income);
+      if (isNaN(income)) return;
+
+      let tax = 0;
+      let slabs = [
+        [300000, 0],
+        [400000, 0.05],
+        [300000, 0.1],
+        [200000, 0.15],
+        [300000, 0.2],
+        [Infinity, 0.3],
+      ];
+
+      let remaining = income;
+      for (let [amount, rate] of slabs) {
+        if (remaining > 0) {
+          let taxable = Math.min(remaining, amount);
+          tax += taxable * rate;
+          remaining -= taxable;
+        } else break;
+      }
+
+      document.getElementById("result").innerHTML = `<b>Tax: ₹${Math.round(tax).toLocaleString('en-IN')}</b>`;
+      saveHistory(income, tax);
+    }
+
+    function saveHistory(income, tax) {
+      const history = JSON.parse(localStorage.getItem("taxHistory") || "[]");
+      history.unshift({ income, tax, time: new Date().toLocaleString() });
+      localStorage.setItem("taxHistory", JSON.stringify(history.slice(0, 5)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem("taxHistory") || "[]");
+      let html = "<h3>History</h3><ul style='padding:0;list-style:none'>";
+      history.forEach(entry => {
+        html += `<li>₹${Number(entry.income).toLocaleString('en-IN')} → ₹${Math.round(entry.tax).toLocaleString('en-IN')}<br><small>${entry.time}</small></li><hr/>`;
+      });
+      html += "</ul>";
+      document.getElementById("history").innerHTML = html;
+    }
+
+    function updateThemeColor() {
+      let color = colorList[Math.floor(Math.random() * colorList.length)];
+      root.style.setProperty('--main-color', color);
+      if (!isDark) {
+        root.style.setProperty('--background-color', color + "20");
+      } else {
+        root.style.setProperty('--background-color', "#000000");
+      }
+    }
+
+    renderHistory();
+    setInterval(updateThemeColor, 3000);
+  </script>
+</body>
+</html>
